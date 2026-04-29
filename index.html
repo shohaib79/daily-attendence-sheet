@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attendance Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Employee Attendance</p>
+        <h1>Attendance Dashboard</h1>
+        <p class="sub">Upload monthly Excel file and view daily attendance from mobile or PC.</p>
+      </div>
+      <div class="late-pill">Late after {{ late_after }}</div>
+    </header>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="alert">{{ messages[0] }}</div>
+      {% endif %}
+    {% endwith %}
+
+    <section class="card upload-card">
+      <form method="POST" enctype="multipart/form-data" class="upload-form">
+        <label>Upload Monthly Excel File (.xlsx)</label>
+        <div class="upload-row">
+          <input type="file" name="excel_file" accept=".xlsx" required />
+          <button type="submit">Upload</button>
+        </div>
+      </form>
+      {% if not has_file %}
+        <p class="hint">No file uploaded yet. Upload your monthly attendance Excel file first.</p>
+      {% endif %}
+    </section>
+
+    {% if has_file %}
+    <section class="summary-grid">
+      <a class="stat total" href="/?date={{ selected_date }}&category=all"><span>Total</span><b>{{ summary.total }}</b></a>
+      <a class="stat present" href="/?date={{ selected_date }}&category=present"><span>Present</span><b>{{ summary.present }}</b></a>
+      <a class="stat late" href="/?date={{ selected_date }}&category=late"><span>Late</span><b>{{ summary.late }}</b></a>
+      <a class="stat leave" href="/?date={{ selected_date }}&category=leave"><span>Leave</span><b>{{ summary.leave }}</b></a>
+      <a class="stat pgad" href="/?date={{ selected_date }}&category=pgad"><span>PGAD</span><b>{{ summary.pgad }}</b></a>
+      <a class="stat other" href="/?date={{ selected_date }}&category=other"><span>Other</span><b>{{ summary.other }}</b></a>
+    </section>
+
+    <section class="card filters">
+      <form method="GET" class="filter-form">
+        <div>
+          <label>Select Date</label>
+          <select name="date">
+            {% for d in dates %}
+              <option value="{{ d }}" {% if d == selected_date %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Category</label>
+          <select name="category">
+            {% for cat,label in [('all','All'),('present','Present'),('late','Late'),('leave','Leave'),('pgad','PGAD'),('holiday','Holiday'),('other','Other'),('blank','Not Updated')] %}
+              <option value="{{ cat }}" {% if cat == category_filter %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Search Employee</label>
+          <input type="text" name="search" placeholder="Type name..." value="{{ search }}" />
+        </div>
+        <button type="submit">Search</button>
+      </form>
+    </section>
+
+    <section class="card table-card">
+      <div class="table-title">
+        <h2>{{ selected_date }} Report</h2>
+        <p>{{ records|length }} records shown</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Status</th>
+              <th>In Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in records %}
+            <tr>
+              <td>{{ r.name|title }}</td>
+              <td><span class="badge {{ r.category }}">{{ r.status }}</span></td>
+              <td>{{ r.in_time }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="empty">No records found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</body>
+</html>
